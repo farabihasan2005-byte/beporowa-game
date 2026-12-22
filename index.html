@@ -10692,5 +10692,133 @@ draw();
 #hud-top .mm-circle{width:90px!important;height:90px!important;border-width:2px}
 #hud-top .dist-pill{font-size:11px!important;padding:2px 8px!important;gap:4px}
 </style>
+<!-- ===== নাম ও সেরা ২০ লিডারবোর্ড ===== -->
+<style>
+#lb-open{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:60px;width:36px;height:36px;z-index:3;padding:0;border-radius:50%;border:2px solid #ffd21f;background:#6b0f1a;pointer-events:auto}
+#lb,#nm{position:fixed;inset:0;z-index:99999;background:#4a0710f2;display:none;overflow:auto;padding:20px;color:#fff;font-family:'Hind Siliguri',sans-serif;text-align:center}
+#lb.on,#nm.on{display:flex}
+#lb .box,#nm .box{margin:auto;width:min(360px,100%)}
+#lb h2,#nm h2{font-size:24px;font-weight:700;color:#ffd21f}
+#lb button.act,#nm button,#nm input{width:100%;margin-top:10px;padding:11px;border-radius:12px;font:700 16px 'Hind Siliguri',sans-serif;border:2px solid #ffd21f;background:#e11d2e;color:#fff}
+#nm input{background:#fff;color:#111;user-select:text;-webkit-user-select:text}
+#lb li{display:flex;gap:10px;padding:8px 4px;border-bottom:1px dashed #ffffff44;text-align:left}
+#lb li span{flex:1;overflow-wrap:anywhere}
+#lb li.me{background:#ffd21f33}
+</style>
+<div id="nm" role="dialog" aria-label="আপনার নাম"><div class="box"><h2>আপনার নাম দিন</h2><p>এই নাম সেরা ২০-এর তালিকায় দেখাবে।</p>
+<input id="nm-input" maxlength="20" aria-label="আপনার নাম"><button id="nm-ok">ঠিক আছে</button><button class="g-btn">Google দিয়ে সাইন ইন</button><p id="nm-msg" role="status"></p></div></div>
+<div id="lb" role="dialog" aria-label="সেরা ২০"><div class="box"><h2>সেরা ২০ বেপরোয়া</h2><p>এক যাত্রায় সবচেয়ে বেশি জাতীয় ক্ষতি</p>
+<ol id="lb-list"></ol><p id="lb-msg" role="status"></p><button class="act g-btn">Google দিয়ে সাইন ইন</button><button class="act" id="lb-name">নাম বদলান</button><button class="act" id="lb-close">ফিরে যান</button></div></div>
+<script type="module">
+const firebaseConfig = {
+  apiKey: "AIzaSyAooG1XZAHj4MOhq7P24dBcA7N6njgd_tk",
+  authDomain: "beporowa-game.firebaseapp.com",
+  projectId: "beporowa-game",
+  storageBucket: "beporowa-game.firebasestorage.app",
+  messagingSenderId: "397516304897",
+  appId: "1:397516304897:web:0ce042832e0d3c67f50600",
+  measurementId: "G-EP606WVFV9"
+};
+const $ = id => document.getElementById(id);
+const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const live = () => { try { return Math.round(HUD.loss) || 0; } catch (e) { return 0; } };
+const best = () => Math.max(parseInt(get('beporowa_best'), 10) || 0, live());
+let name = get('bpName'), sent = '', top = 0, cloud;
+
+const open = document.createElement('button');
+open.type = 'button'; open.id = 'lb-open'; open.textContent = '🏆'; open.setAttribute('aria-label', 'সেরা ২০');
+(document.querySelector('#start-modal .mn-top') || document.body).append(open);
+const askName = () => { $('nm-input').value = name; $('nm').classList.add('on'); };
+['keydown', 'keyup'].forEach(e => $('nm-input').addEventListener(e, v => v.stopPropagation()));
+if (!name) askName();
+
+const KEYS = ['beporowa_save', 'beporowa_best', 'beporowa_issue', 'bpName'];
+const snapshot = () => JSON.stringify(KEYS.map(k => localStorage.getItem(k)));
+let user = null, ready = false, saved = '';
+
+const connect = () => cloud ||= (async () => {
+  const v = 'https://www.gstatic.com/firebasejs/10.12.5/firebase-';
+  const [A, U, F] = await Promise.all(['app', 'auth', 'firestore'].map(m => import(v + m + '.js')));
+  const app = A.initializeApp(firebaseConfig), auth = U.getAuth(app), db = F.getFirestore(app);
+  U.onAuthStateChanged(auth, async u => {
+    user = u && !u.isAnonymous ? u : null; ready = false;
+    document.querySelectorAll('.g-btn').forEach(el => el.textContent = user ? 'সাইন আউট' : 'Google দিয়ে সাইন ইন');
+    if (!user) return;
+    try {
+      // অন্য ফোনের সেভ নতুন হলে সেটা আনা হয়
+      const d = (await F.getDoc(F.doc(db, 'users', user.uid))).data();
+      const last = get('bpUid'), newer = d && (last !== user.uid || d.at > Number(get('bpAt')));
+      const stale = !d && last && last !== user.uid;
+      if (stale) KEYS.forEach(k => localStorage.removeItem(k));
+      const changed = stale || (newer && d.data !== snapshot());
+      if (newer) { JSON.parse(d.data).forEach((x, i) => x === null ? localStorage.removeItem(KEYS[i]) : localStorage.setItem(KEYS[i], x)); localStorage.setItem('bpAt', d.at); saved = d.data; }
+      localStorage.setItem('bpUid', user.uid);
+      if (changed) return location.reload();
+      ready = true;
+      await push();
+    } catch (e) { alert('সেভ আনা যায়নি: ' + (e.code || e.message)); }
+  });
+  return { F, U, auth, db };
+})().catch(e => { cloud = null; throw e; });
+
+const push = async () => {
+  if (!user || !ready) return;
+  const { F, db } = await connect();
+  const data = snapshot();
+  if (data !== saved) {
+    const at = Date.now();
+    await F.setDoc(F.doc(db, 'users', user.uid), { data, at });
+    saved = data; localStorage.setItem('bpAt', at);
+  }
+  const loss = top = Math.max(top, best()), key = name + '|' + loss;
+  if (!name || !loss || key === sent) return;
+  await F.setDoc(F.doc(db, 'scores', user.uid), { name, loss });
+  sent = key;
+};
+let api;
+connect().then(x => api = x).catch(() => {});
+document.querySelectorAll('.g-btn').forEach(el => el.onclick = async () => {
+  if (!api) return alert('লোড হচ্ছে, ইন্টারনেট দেখে একটু পরে চাপুন।');
+  try {
+    if (!user) return await api.U.signInWithPopup(api.auth, new api.U.GoogleAuthProvider());
+    await push();
+    await api.U.signOut(api.auth);
+    KEYS.concat('bpUid', 'bpAt').forEach(k => localStorage.removeItem(k));
+    location.reload();
+  } catch (e) { alert('হয়নি: ' + (e.code || e.message)); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) push().catch(() => {}); });
+const show = async () => {
+  $('lb').classList.add('on'); $('lb-list').replaceChildren(); $('lb-msg').textContent = 'আসছে…';
+  try {
+    await push().catch(() => {});
+    const { F, db } = await connect();
+    const uid = user?.uid;
+    const rows = await F.getDocs(F.query(F.collection(db, 'scores'), F.orderBy('loss', 'desc'), F.limit(20)));
+    let i = 0;
+    $('lb-list').replaceChildren(...rows.docs.map(d => {
+      const li = document.createElement('li');
+      if (d.id === uid) li.className = 'me';
+      [(++i).toLocaleString('bn-BD'), d.data().name, '৳' + Number(d.data().loss).toLocaleString('bn-BD')].forEach((t, n) => {
+        const el = document.createElement(n === 1 ? 'span' : 'b'); el.textContent = t; li.append(el);
+      });
+      return li;
+    }));
+    $('lb-msg').textContent = !user ? 'তালিকায় নাম তুলতে Google দিয়ে সাইন ইন করুন।' : i ? '' : 'এখনো কেউ তালিকায় নেই।';
+  } catch (e) { $('lb-msg').textContent = 'তালিকা আনা যায়নি: ' + (e.code || e.message); }
+};
+open.onclick = show;
+$('lb-close').onclick = () => $('lb').classList.remove('on');
+$('lb-name').onclick = () => { $('lb').classList.remove('on'); askName(); };
+$('nm-ok').onclick = () => {
+  const v = $('nm-input').value.trim();
+  if (v.length < 2) return $('nm-msg').textContent = 'অন্তত ২ অক্ষরের নাম দিন।';
+  name = v;
+  try { localStorage.setItem('bpName', v); } catch (e) {}
+  $('nm').classList.remove('on');
+  push().catch(() => {});
+};
+setInterval(() => push().catch(() => {}), 10000);
+</script>
 </body>
 </html>
