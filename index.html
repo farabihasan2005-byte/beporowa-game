@@ -10735,7 +10735,7 @@ open.type = 'button'; open.id = 'lb-open'; open.textContent = '🏆'; open.setAt
 const gBtn = document.createElement('button');
 gBtn.type = 'button'; gBtn.id = 'bp-google'; gBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.500 8 7"/></svg><span>সাইন ইন</span>'; gBtn.setAttribute('aria-label', 'Google দিয়ে সাইন ইন');
 (document.querySelector('#start-modal .mn-top') || document.body).append(gBtn);
-gBtn.onclick = () => user ? show() : document.querySelector('#lb .g-btn').click();
+gBtn.onclick = () => user ? card() : document.querySelector('#lb .g-btn').click();
 // অ্যাকাউন্টের আইডি থেকে রিকশার নম্বর, তাই সব ফোনে একই থাকে
 const plateNo = uid => {
   let h = 2166136261;
@@ -10773,6 +10773,55 @@ const why = e => ({
   'auth/popup-blocked': 'ব্রাউজার popup আটকেছে। popup চালু করুন।',
   'auth/operation-not-supported-in-this-environment': 'এখানে লগইন চলে না। সাইট হোস্ট করে Chrome-এ খুলুন।',
 }[e.code] || '') + ' (' + (e.code || e.message) + ')';
+// ড্রাইভিং লাইসেন্স প্রোফাইল
+const pf = document.createElement('div');
+pf.id = 'bp-pf'; pf.setAttribute('role', 'dialog'); pf.setAttribute('aria-label', 'প্রোফাইল');
+pf.innerHTML = `<style>
+#bp-pf{position:fixed;inset:0;z-index:99998;display:none;overflow:auto;padding:16px;background:#0f2a24;color:#fff;font-family:'Hind Siliguri',sans-serif}
+#bp-pf .w{max-width:420px;margin:auto}#bp-pf h2{font-size:28px;font-weight:700;color:#ffd21f;margin:0 0 12px}
+#bp-pf .c{background:#f5eed8;color:#1d1a14;border-radius:18px;overflow:hidden}
+#bp-pf .h{display:flex;justify-content:space-between;gap:8px;padding:12px 14px;background:#14733f;color:#fff;border-bottom:6px solid #ffc83d;font-weight:700}
+#bp-pf .h small{display:block;font-size:11px}#bp-pf .b{padding:14px}
+#bp-pf .no{font:600 14px monospace;letter-spacing:2px;color:#666}#bp-pf .n{font-size:30px;font-weight:700;color:#b5152b;overflow-wrap:anywhere}
+#bp-pf dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0;font-size:15px}#bp-pf dt{color:#77705f}#bp-pf dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+#bp-pf .f{display:flex;justify-content:space-between;align-items:center;border:2px dashed #b5152b;border-radius:14px;padding:12px;color:#b5152b;font-weight:700;font-size:24px}#bp-pf .f span{font-size:14px;color:#77705f}
+#bp-pf .s{display:flex;justify-content:space-between;margin:12px 0}
+#bp-pf .s i{width:58px;height:58px;border-radius:50%;border:2px dashed #aaa;color:#999;display:flex;align-items:center;justify-content:center;text-align:center;font:700 13px/1.2 'Hind Siliguri',sans-serif}
+#bp-pf .s i.on{border:3px double #b5152b;color:#b5152b;transform:rotate(-8deg)}
+#bp-pf button{width:100%;margin-top:10px;padding:11px;border-radius:30px;border:2px solid #47645c;background:none;color:#fff;font:700 16px 'Hind Siliguri',sans-serif}
+</style><div class="w"><h2>প্রোফাইল</h2><div class="c">
+<div class="h"><div>ড্রাইভিং লাইসেন্স<small>DRIVING LICENCE</small></div><div style="text-align:right">বাপের রাস্তা<small>সড়ক বেপরোয়া কর্তৃপক্ষ</small></div></div>
+<div class="b"><div class="no"></div><div class="n"></div>
+<dl><dt>গাড়ি</dt><dd>রিকশা</dd><dt>মেজাজের গ্রুপ</dt><dd>B+ (বেপরোয়া)</dd><dt>দক্ষতা</dt><dd>ভাড়া নিয়ে দশ মিনিট তর্ক করেন</dd></dl>
+<div class="f"><span>সেরা জাতীয় ক্ষতি</span><b></b></div><div class="s"></div>
+<dl><dt>অভিজ্ঞতা</dt><dd class="d"></dd><dt>ইমেইল</dt><dd class="e"></dd><dt>মেয়াদ</dt><dd>পরের মামলা পর্যন্ত</dd></dl></div></div>
+<button data-a="name">নাম বদলান</button><button data-a="top">সেরা ২০</button><button data-a="out">সাইন আউট</button><button data-a="back">ফিরে যান</button></div>`;
+document.body.append(pf);
+const bn = n => Number(n).toLocaleString('bn-BD');
+const card = () => {
+  if (!user) return;
+  const q = c => pf.querySelector(c), loss = Math.max(top, best());
+  let h = 2166136261;
+  for (const c of user.uid) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const d = String(h % 1000000).padStart(6, '0');
+  q('.no').textContent = 'DM-AUTO-' + d.slice(0, 2) + '-' + d.slice(2);
+  q('.n').textContent = name || user.displayName || 'চালক';
+  q('.f b').textContent = '৳' + bn(loss);
+  q('.d').textContent = bn(Math.floor((Date.now() - Date.parse(user.metadata.creationTime)) / 864e5) + 1) + ' দিন';
+  q('.e').textContent = user.email || '';
+  q('.s').replaceChildren(...[['বালিশ', 1e5], ['ছাগল', 15e5], ['পর্দা', 375e4], ['ডাস্টবিন', 1e7], ['সেতু', 422e5]].map(([t, v]) => {
+    const i = document.createElement('i'); i.textContent = t; if (loss >= v) i.className = 'on'; return i;
+  }));
+  pf.style.display = 'block';
+};
+pf.onclick = e => {
+  const a = e.target.dataset.a;
+  if (!a) return;
+  if (a === 'name') return askName();
+  if (a === 'out') return document.querySelector('#lb .g-btn').click();
+  pf.style.display = 'none';
+  if (a === 'top') show();
+};
 const askName = () => { $('nm-input').value = name; $('nm').classList.add('on'); };
 ['keydown', 'keyup'].forEach(e => $('nm-input').addEventListener(e, v => v.stopPropagation()));
 if (!name) askName();
@@ -10803,6 +10852,7 @@ const connect = () => cloud ||= (async () => {
       ready = true;
       await push();
     } catch (e) { say('সেভ আনা যায়নি: ' + why(e)); }
+    if (sessionStorage.getItem('bpCard')) { sessionStorage.removeItem('bpCard'); card(); }
   });
   return { F, U, auth, db };
 })().catch(e => { cloud = null; throw e; });
@@ -10830,6 +10880,7 @@ document.querySelectorAll('.g-btn').forEach(el => el.onclick = async () => {
     return;
   }
   try {
+    if (!user) sessionStorage.setItem('bpCard', '1');
     if (!user) return await api.U.signInWithPopup(api.auth, new api.U.GoogleAuthProvider());
     await push();
     await api.U.signOut(api.auth);
@@ -10866,6 +10917,7 @@ $('nm-ok').onclick = () => {
   name = v;
   try { localStorage.setItem('bpName', v); } catch (e) {}
   $('nm').classList.remove('on');
+  if (pf.style.display === 'block') card();
   push().catch(() => {});
 };
 setInterval(() => push().catch(() => {}), 10000);
