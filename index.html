@@ -10712,9 +10712,6 @@ draw();
 #lb .box{position:relative;background:#f2e9d8;color:#1d1a14;border:6px double #1d1a14;padding:14px 10px;width:min(400px,100%)}
 #lb h2{color:#b5152b;font-size:28px;margin:22px 0 12px}
 #lb-x{position:absolute;top:6px;right:8px;background:none;border:0;font-size:24px;color:#1d1a14}
-#lb .tabs{display:flex;justify-content:center;gap:10px;margin-bottom:10px}
-#lb .tabs button{padding:8px 20px;border-radius:30px;border:2px solid #1d1a14;background:none;color:#1d1a14;font:700 15px 'Hind Siliguri',sans-serif}
-#lb .tabs button.sel{background:#1d1a14;color:#fff}
 #lb ol{margin:0;padding:0;list-style:none}
 #lb li{align-items:center;padding:10px 8px;border-bottom:1px dashed #1d1a1455;font-weight:700}
 #lb li b:first-child{width:34px;height:34px;flex:none;border-radius:50%;border:2px solid #b5152b;color:#b5152b;display:flex;align-items:center;justify-content:center}
@@ -10726,7 +10723,7 @@ draw();
 </style>
 <div id="nm" role="dialog" aria-label="আপনার নাম"><div class="box"><h2>আপনার নাম দিন</h2><p>এই নাম সেরা ২০-এর তালিকায় দেখাবে।</p>
 <input id="nm-input" maxlength="20" aria-label="আপনার নাম"><button id="nm-ok">ঠিক আছে</button><button class="g-btn">Google দিয়ে সাইন ইন</button><p id="nm-msg" role="status"></p></div></div>
-<div id="lb" role="dialog" aria-label="সেরা ২০"><div class="box"><button id="lb-x" aria-label="বন্ধ">✕</button><h2>সেরা ২০ বেপরোয়া</h2><div class="tabs"><button data-t="week" class="sel">এই সপ্তাহ</button><button data-t="month">এই মাস</button></div>
+<div id="lb" role="dialog" aria-label="সেরা ২০"><div class="box"><button id="lb-x" aria-label="বন্ধ">✕</button><h2>সেরা ২০ বেপরোয়া</h2>
 <ol id="lb-list"></ol><p id="lb-msg" role="status"></p><button class="act g-btn">Google দিয়ে সাইন ইন</button><button class="act" id="lb-name">নাম বদলান</button><button class="act" id="lb-close">ফিরে যান</button></div></div>
 <script type="module">
 const firebaseConfig = {
@@ -10770,7 +10767,7 @@ const showPlate = () => {
   g.fillStyle = '#fff'; g.fillRect(0, 0, 384, 128);
   g.lineWidth = 8; g.strokeStyle = '#111'; g.strokeRect(4, 4, 376, 120);
   g.fillStyle = '#111'; g.textAlign = 'center';
-  g.font = 'bold 34px "Hind Siliguri", sans-serif'; g.fillText('বগুড়া', 192, 46);
+  g.font = 'bold 34px "Hind Siliguri", sans-serif'; g.fillText('B-AUTO', 192, 46);
   g.font = 'bold 60px "Hind Siliguri", sans-serif'; g.fillText(no, 192, 108);
   plate = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
   plate.position.set(0, 0.43, 1.27);
@@ -10819,7 +10816,7 @@ const card = () => {
   let h = 2166136261;
   for (const c of user.uid) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   const d = String(h % 1000000).padStart(6, '0');
-  q('.no').textContent = 'DM-AUTO-' + d.slice(0, 2) + '-' + d.slice(2);
+  q('.no').textContent = 'B-AUTO-' + d.slice(0, 2) + '-' + d.slice(2);
   q('.n').textContent = name || user.displayName || 'চালক';
   q('.f b').textContent = '৳' + bn(loss);
   q('.d').textContent = bn(Math.floor((Date.now() - Date.parse(user.metadata.creationTime)) / 864e5) + 1) + ' দিন';
@@ -10869,30 +10866,6 @@ const connect = () => cloud ||= (async () => {
   return { F, U, auth, db };
 })().catch(e => { cloud = null; throw e; });
 
-// সপ্তাহ শুরু শুক্রবার রাত ১২টায়, মাস শুরু ১ তারিখে
-const two = n => String(n).padStart(2, '0');
-const board = t => {
-  const d = new Date();
-  if (t === 'week') d.setDate(d.getDate() - (d.getDay() + 2) % 7);
-  return t + '-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + (t === 'week' ? '-' + two(d.getDate()) : '');
-};
-const periodBest = t => {
-  let o = {};
-  try { o = JSON.parse(get('bpBest_' + t)) || {}; } catch (e) {}
-  const k = board(t), old = o.k === k ? o.v : 0, v = Math.max(old, live());
-  if (v > old) try { localStorage.setItem('bpBest_' + t, JSON.stringify({ k, v })); } catch (e) {}
-  return v;
-};
-setInterval(() => ['week', 'month'].forEach(periodBest), 1000);
-const done = {};
-const pushPeriods = async (F, db) => {
-  for (const t of ['week', 'month']) {
-    const loss = periodBest(t), k = board(t), key = name + '|' + loss;
-    if (!name || !loss || done[k] === key) continue;
-    await F.setDoc(F.doc(db, k, user.uid), { name, loss });
-    done[k] = key;
-  }
-};
 const push = async () => {
   if (!user || !ready) return;
   const { F, db } = await connect();
@@ -10902,7 +10875,6 @@ const push = async () => {
     await F.setDoc(F.doc(db, 'users', user.uid), { data, at });
     saved = data; localStorage.setItem('bpAt', at);
   }
-  await pushPeriods(F, db).catch(() => {});
   const loss = top = Math.max(top, best()), key = name + '|' + loss;
   if (!name || !loss || key === sent) return;
   await F.setDoc(F.doc(db, 'scores', user.uid), { name, loss });
@@ -10921,21 +10893,18 @@ document.querySelectorAll('.g-btn').forEach(el => el.onclick = async () => {
     if (!user) return await api.U.signInWithPopup(api.auth, new api.U.GoogleAuthProvider());
     await push();
     await api.U.signOut(api.auth);
-    KEYS.concat('bpUid', 'bpAt', 'bpBest_week', 'bpBest_month').forEach(k => localStorage.removeItem(k));
+    KEYS.concat('bpUid', 'bpAt').forEach(k => localStorage.removeItem(k));
     location.reload();
   } catch (e) { say('সাইন ইন হয়নি। ' + why(e)); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) push().catch(() => {}); });
-let tab = 'week', ask = 0;
 const show = async () => {
-  const turn = ++ask;
   $('lb').classList.add('on'); $('lb-list').replaceChildren(); $('lb-msg').textContent = 'আসছে…';
   try {
     await push().catch(() => {});
     const { F, db } = await connect();
     const uid = user?.uid;
-    const rows = await F.getDocs(F.query(F.collection(db, board(tab)), F.orderBy('loss', 'desc'), F.limit(20)));
-    if (turn !== ask) return;
+    const rows = await F.getDocs(F.query(F.collection(db, 'scores'), F.orderBy('loss', 'desc'), F.limit(20)));
     let i = 0;
     $('lb-list').replaceChildren(...rows.docs.map(d => {
       const li = document.createElement('li');
@@ -10950,11 +10919,6 @@ const show = async () => {
 };
 open.onclick = show;
 $('lb-x').onclick = () => $('lb').classList.remove('on');
-document.querySelectorAll('#lb .tabs button').forEach(b => b.onclick = () => {
-  tab = b.dataset.t;
-  document.querySelectorAll('#lb .tabs button').forEach(x => x.classList.toggle('sel', x === b));
-  show();
-});
 $('lb-name').onclick = () => { $('lb').classList.remove('on'); askName(); };
 $('nm-ok').onclick = () => {
   const v = $('nm-input').value.trim();
