@@ -10704,6 +10704,10 @@ draw();
 #lb li{display:flex;gap:10px;padding:8px 4px;border-bottom:1px dashed #ffffff44;text-align:left}
 #lb li span{flex:1;overflow-wrap:anywhere}
 #lb li.me{background:#ffd21f33}
+#bp-google{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:60px;width:36px;height:36px;z-index:3;padding:0;border-radius:50%;border:2px solid #ffc83d;background:#0f3d2e;color:#fff;pointer-events:auto}
+#bp-google svg{display:block;margin:auto}
+#bp-google span{position:absolute;top:100%;left:50%;transform:translateX(-50%) rotate(-4deg);margin-top:-1px;padding:0 6px;white-space:nowrap;border:2px solid #b5152b;border-radius:6px;background:#fff;color:#b5152b;font:700 11px/1.5 'Hind Siliguri',sans-serif}
+#start-modal #lb-open{right:106px}
 </style>
 <div id="nm" role="dialog" aria-label="আপনার নাম"><div class="box"><h2>আপনার নাম দিন</h2><p>এই নাম সেরা ২০-এর তালিকায় দেখাবে।</p>
 <input id="nm-input" maxlength="20" aria-label="আপনার নাম"><button id="nm-ok">ঠিক আছে</button><button class="g-btn">Google দিয়ে সাইন ইন</button><p id="nm-msg" role="status"></p></div></div>
@@ -10728,6 +10732,47 @@ let name = get('bpName'), sent = '', top = 0, cloud;
 const open = document.createElement('button');
 open.type = 'button'; open.id = 'lb-open'; open.textContent = '🏆'; open.setAttribute('aria-label', 'সেরা ২০');
 (document.querySelector('#start-modal .mn-top') || document.body).append(open);
+const gBtn = document.createElement('button');
+gBtn.type = 'button'; gBtn.id = 'bp-google'; gBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.500 8 7"/></svg><span>সাইন ইন</span>'; gBtn.setAttribute('aria-label', 'Google দিয়ে সাইন ইন');
+(document.querySelector('#start-modal .mn-top') || document.body).append(gBtn);
+gBtn.onclick = () => user ? show() : document.querySelector('#lb .g-btn').click();
+// অ্যাকাউন্টের আইডি থেকে রিকশার নম্বর, তাই সব ফোনে একই থাকে
+const plateNo = uid => {
+  let h = 2166136261;
+  for (const c of uid) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const d = String(h % 1000000).padStart(6, '0').replace(/\d/g, n => '০১২৩৪৫৬৭৮৯'[n]);
+  return d.slice(0, 2) + '-' + d.slice(2);
+};
+let plate = null;
+const showPlate = () => {
+  const no = user ? plateNo(user.uid) : '';
+  gBtn.querySelector('span').textContent = no || 'সাইন ইন';
+  if (typeof player === 'undefined') return void (no && setTimeout(showPlate, 500)); // গেম এখনো লোড হচ্ছে
+  if (plate) { plate.removeFromParent(); plate = null; }
+  if (!no) return;
+  const c = document.createElement('canvas'); c.width = 384; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 384, 128);
+  g.lineWidth = 8; g.strokeStyle = '#111'; g.strokeRect(4, 4, 376, 120);
+  g.fillStyle = '#111'; g.textAlign = 'center';
+  g.font = 'bold 34px "Hind Siliguri", sans-serif'; g.fillText('বগুড়া', 192, 46);
+  g.font = 'bold 60px "Hind Siliguri", sans-serif'; g.fillText(no, 192, 108);
+  plate = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+  plate.position.set(0, 0.43, 1.27);
+  player.rearArtBoard.parent.add(plate);
+};
+// alert অনেক ব্রাউজারে আটকে যায়, তাই বার্তা পর্দাতেই দেখানো হয়
+const toast = document.createElement('div');
+toast.id = 'bp-toast'; toast.setAttribute('role', 'alert');
+toast.style.cssText = "position:fixed;left:12px;right:12px;bottom:24px;z-index:100000;display:none;padding:12px;border-radius:12px;background:#fff;color:#111;border:3px solid #b5152b;font:600 15px 'Hind Siliguri',sans-serif;text-align:center";
+document.body.append(toast);
+const say = t => { toast.textContent = t; toast.style.display = 'block'; clearTimeout(say.t); say.t = setTimeout(() => toast.style.display = 'none', 9000); };
+const why = e => ({
+  'auth/unauthorized-domain': 'Firebase-এর Authorized domains-এ ' + location.hostname + ' যোগ করুন।',
+  'auth/operation-not-allowed': 'Firebase-এ Google sign-in চালু করুন।',
+  'auth/popup-blocked': 'ব্রাউজার popup আটকেছে। popup চালু করুন।',
+  'auth/operation-not-supported-in-this-environment': 'এখানে লগইন চলে না। সাইট হোস্ট করে Chrome-এ খুলুন।',
+}[e.code] || '') + ' (' + (e.code || e.message) + ')';
 const askName = () => { $('nm-input').value = name; $('nm').classList.add('on'); };
 ['keydown', 'keyup'].forEach(e => $('nm-input').addEventListener(e, v => v.stopPropagation()));
 if (!name) askName();
@@ -10742,6 +10787,7 @@ const connect = () => cloud ||= (async () => {
   const app = A.initializeApp(firebaseConfig), auth = U.getAuth(app), db = F.getFirestore(app);
   U.onAuthStateChanged(auth, async u => {
     user = u && !u.isAnonymous ? u : null; ready = false;
+    showPlate();
     document.querySelectorAll('.g-btn').forEach(el => el.textContent = user ? 'সাইন আউট' : 'Google দিয়ে সাইন ইন');
     if (!user) return;
     try {
@@ -10756,7 +10802,7 @@ const connect = () => cloud ||= (async () => {
       if (changed) return location.reload();
       ready = true;
       await push();
-    } catch (e) { alert('সেভ আনা যায়নি: ' + (e.code || e.message)); }
+    } catch (e) { say('সেভ আনা যায়নি: ' + why(e)); }
   });
   return { F, U, auth, db };
 })().catch(e => { cloud = null; throw e; });
@@ -10778,14 +10824,18 @@ const push = async () => {
 let api;
 connect().then(x => api = x).catch(() => {});
 document.querySelectorAll('.g-btn').forEach(el => el.onclick = async () => {
-  if (!api) return alert('লোড হচ্ছে, ইন্টারনেট দেখে একটু পরে চাপুন।');
+  if (!api) {
+    say('লগইন লোড হচ্ছে…');
+    connect().then(x => { api = x; say('লোড হয়েছে, আবার চাপুন।'); }).catch(e => say('লগইন লোড হয়নি। হোস্ট করা সাইট Chrome-এ খুলুন। ' + why(e)));
+    return;
+  }
   try {
     if (!user) return await api.U.signInWithPopup(api.auth, new api.U.GoogleAuthProvider());
     await push();
     await api.U.signOut(api.auth);
     KEYS.concat('bpUid', 'bpAt').forEach(k => localStorage.removeItem(k));
     location.reload();
-  } catch (e) { alert('হয়নি: ' + (e.code || e.message)); }
+  } catch (e) { say('সাইন ইন হয়নি। ' + why(e)); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) push().catch(() => {}); });
 const show = async () => {
