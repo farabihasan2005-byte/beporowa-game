@@ -10708,10 +10708,13 @@ draw();
 <script type="module">
 // ▼▼ Firebase Console থেকে পাওয়া config এখানে বসান ▼▼
 const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyAooG1XZAHj4MOhq7P24dBcA7N6njgd_tk",
+  authDomain: "beporowa-game.firebaseapp.com",
+  projectId: "beporowa-game",
+  storageBucket: "beporowa-game.firebasestorage.app",
+  messagingSenderId: "397516304897",
+  appId: "1:397516304897:web:0ce042832e0d3c67f50600",
+  measurementId: "G-EP606WVFV9"
 };
 const $ = id => document.getElementById('bpa' + (id ? '-' + id : ''));
 const say = t => $('msg').textContent = t;
@@ -10735,6 +10738,7 @@ async function start() {
   const v = 'https://www.gstatic.com/firebasejs/10.12.5/firebase-';
   const [A, U, F] = await Promise.all(['app', 'auth', 'firestore'].map(m => import(v + m + '.js')));
   const app = A.initializeApp(firebaseConfig), auth = U.getAuth(app), db = F.getFirestore(app);
+  import(v + 'analytics.js').then(G => G.getAnalytics(app)).catch(() => {});
   let ref;
   const show = p => {
     $('no').textContent = bn(p.number);
