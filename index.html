@@ -2962,8 +2962,115 @@ wristWatch.position.set(-0.02, -0.38, -0.47);
       return { person, leftLeg, rightLeg, leftArm, rightArm };
     }
 
+    const walkerMats = {}, walkerGeos = {};
+    function buildWalker(index) {
+      if (index % 7 === 5) return buildBangladeshiPersonMesh(1, false); // বোরকা পরা পথচারী
+      const mat = (c) => walkerMats[c] || (walkerMats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
+      const person = new THREE.Group();
+      const part = (w, h, d, c, x, y, z, parent) => {
+        const k = w + ',' + h + ',' + d;
+        const o = new THREE.Mesh(walkerGeos[k] || (walkerGeos[k] = new THREE.BoxGeometry(w, h, d)), mat(c));
+        o.position.set(x, y, z); (parent || person).add(o); return o;
+      };
+      if (index % 5 === 1 || index % 5 === 3) { // মেয়ে: রঙিন বোরকা, মুখ খোলা
+        const col = [0x15803d, 0x7e22ce, 0xec4899][Math.floor(index * 2 / 5) % 3];
+        const skin = [0xf0c9a2, 0xdcaa7c, 0xe4b48e][index % 3];
+        const pivot = (x, y) => { const g = new THREE.Group(); g.position.set(x, y, 0); person.add(g); return g; };
+        const leftLeg = pivot(-0.09, 0.6), rightLeg = pivot(0.09, 0.6), leftArm = pivot(-0.25, 1.38), rightArm = pivot(0.25, 1.38);
+        [leftLeg, rightLeg].forEach((g) => { part(0.11, 0.54, 0.12, 0x1f2937, 0, -0.27, 0, g); part(0.12, 0.07, 0.22, 0x111111, 0, -0.56, 0.04, g); });
+        part(0.54, 0.34, 0.36, col, 0, 0.45, 0); part(0.46, 0.34, 0.3, col, 0, 0.78, 0); part(0.39, 0.5, 0.25, col, 0, 1.18, 0);
+        [leftArm, rightArm].forEach((g) => { part(0.11, 0.54, 0.13, col, 0, -0.27, 0, g); part(0.07, 0.09, 0.08, skin, 0, -0.58, 0, g); });
+        // হিজাব: মাথা আর কাঁধ ঢাকা, মুখ খোলা
+        part(0.34, 0.36, 0.24, col, 0, 1.63, -0.05); part(0.34, 0.07, 0.14, col, 0, 1.78, 0.1);
+        [-0.14, 0.14].forEach((x) => part(0.07, 0.3, 0.14, col, x, 1.61, 0.1));
+        part(0.46, 0.2, 0.3, col, 0, 1.42, 0);
+        part(0.21, 0.25, 0.1, skin, 0, 1.61, 0.11);
+        [-0.048, 0.048].forEach((x) => part(0.03, 0.025, 0.01, 0x111111, x, 1.64, 0.165));
+        part(0.07, 0.018, 0.01, 0xbe4b5a, 0, 1.54, 0.165);
+        person.scale.setScalar(0.92 + ((index * 37) % 13) / 150);
+        return { person, leftLeg, rightLeg, leftArm, rightArm };
+      }
+      if (index % 5 === 4 || index % 10 === 2) { // মেয়ে: লাল/নীল শাড়ি, খোলা মাথা, লম্বা চুল
+        const col = index % 2 ? 0x1d4ed8 : 0xd1102f, border = 0xfbbf24, hair = 0x120d0b;
+        const skin = [0xf0c9a2, 0xdcaa7c, 0xe4b48e][index % 3];
+        const pivot = (x, y) => { const g = new THREE.Group(); g.position.set(x, y, 0); person.add(g); return g; };
+        const leftLeg = pivot(-0.09, 0.6), rightLeg = pivot(0.09, 0.6), leftArm = pivot(-0.24, 1.38), rightArm = pivot(0.24, 1.38);
+        [leftLeg, rightLeg].forEach((g) => { part(0.1, 0.54, 0.11, skin, 0, -0.27, 0, g); part(0.12, 0.06, 0.22, 0x7c2d12, 0, -0.56, 0.04, g); });
+        part(0.5, 0.36, 0.34, col, 0, 0.45, 0); part(0.42, 0.36, 0.28, col, 0, 0.8, 0); part(0.52, 0.06, 0.36, border, 0, 0.29, 0);
+        part(0.33, 0.12, 0.2, skin, 0, 1.02, 0); part(0.37, 0.38, 0.23, col, 0, 1.26, 0);
+        const anchal = part(0.14, 0.72, 0.03, col, 0, 1.17, 0.135); anchal.rotation.z = -0.55; // আঁচল
+        part(0.15, 0.62, 0.04, col, -0.13, 1.14, -0.14); part(0.15, 0.05, 0.045, border, -0.13, 0.84, -0.14);
+        [leftArm, rightArm].forEach((g) => { part(0.1, 0.2, 0.12, col, 0, -0.1, 0, g); part(0.075, 0.42, 0.085, skin, 0, -0.41, 0, g); });
+        part(0.22, 0.26, 0.21, skin, 0, 1.6, 0);
+        part(0.26, 0.09, 0.25, hair, 0, 1.76, -0.01); part(0.28, 0.72, 0.09, hair, 0, 1.38, -0.15);
+        [-0.135, 0.135].forEach((x) => part(0.05, 0.36, 0.15, hair, x, 1.57, -0.02));
+        [-0.05, 0.05].forEach((x) => part(0.03, 0.025, 0.01, 0x111111, x, 1.62, 0.11));
+        part(0.022, 0.022, 0.01, 0xb91c1c, 0, 1.68, 0.11); part(0.07, 0.018, 0.01, 0xbe4b5a, 0, 1.53, 0.11);
+        person.scale.setScalar(0.92 + ((index * 37) % 13) / 150);
+        return { person, leftLeg, rightLeg, leftArm, rightArm };
+      }
+      const pick = (list, n) => list[(index * n + 3) % list.length];
+      const style = index % 3; // ০ পাঞ্জাবি, ১ শার্ট-প্যান্ট, ২ গেঞ্জি
+      const top = pick([0xf1f0ea, 0x1d4ed8, 0xdc2626, 0x15803d, 0xf59e0b, 0x7c3aed, 0x0f766e, 0xdb2777, 0x60a5fa, 0x7c2d12, 0x111827], 7);
+      const bottom = style === 0 ? pick([0xf3f4f6, 0xe7e2d0, 0x374151], 2) : pick([0x1f2937, 0x1e3a5f, 0x78716c, 0x3f3f46, 0x92754e], 3);
+      const skin = pick([0xdcaa7c, 0xc68a5f, 0xf0c9a2, 0xb97a50], 1);
+      const pivot = (x, y) => { const g = new THREE.Group(); g.position.set(x, y, 0); person.add(g); return g; };
+      const leftLeg = pivot(-0.1, 0.9), rightLeg = pivot(0.1, 0.9), leftArm = pivot(-0.26, 1.4), rightArm = pivot(0.26, 1.4);
+      [leftLeg, rightLeg].forEach((g) => { part(0.14, 0.84, 0.15, bottom, 0, -0.42, 0, g); part(0.15, 0.07, 0.26, 0x1c1917, 0, -0.86, 0.04, g); });
+      part(0.4, 0.56, 0.23, top, 0, 1.17, 0);
+      if (style === 0) part(0.42, 0.38, 0.25, top, 0, 0.73, 0); // পাঞ্জাবির ঝুল
+      if (style === 1) { part(0.4, 0.07, 0.24, 0x111111, 0, 0.9, 0); part(0.03, 0.5, 0.01, 0xffffff, 0, 1.18, 0.12); }
+      const sleeve = style === 2 ? 0.2 : 0.56;
+      [leftArm, rightArm].forEach((g) => {
+        part(0.1, sleeve, 0.11, top, 0, -sleeve / 2, 0, g);
+        part(0.08, 0.62 - sleeve, 0.09, skin, 0, -sleeve - (0.62 - sleeve) / 2, 0, g);
+      });
+      part(0.22, 0.25, 0.21, skin, 0, 1.6, 0);
+      part(0.24, 0.08, 0.23, pick([0x15110e, 0x2b1d14, 0x15110e, 0x6b7280], 5), 0, 1.75, -0.01);
+      [-0.05, 0.05].forEach((x) => part(0.03, 0.03, 0.01, 0x111111, x, 1.62, 0.11));
+      person.scale.setScalar(0.94 + ((index * 37) % 13) / 100);
+      return { person, leftLeg, rightLeg, leftArm, rightArm };
+    }
+
+    // রাস্তা পার হওয়া (ফুটপাত → ডিভাইডার → ওপাশ) আর রিকশার সাথে ধাক্কা
+    function walkerRoad(w, dt, t) {
+      const m = w.mesh;
+      if (w.fall > 0) {
+        w.fall -= dt;
+        m.rotation.x = Math.max(-1.5, m.rotation.x - dt * 6);
+        m.position.y = 0.25;
+        if (w.fall <= 0) { m.rotation.x = 0; w.cross = null; w.wait = 8; m.position.set(w.baseX, 0.32, m.position.z - 70); }
+        return true;
+      }
+      if (Math.abs(m.position.x - state.posX) < 1.1 && Math.abs(m.position.z - state.posZ) < 1.5 && Math.abs(state.speed) > 2) {
+        w.fall = 4; state.speed *= 0.35; playCrashSound();
+        return true;
+      }
+      if (!w.cross) {
+        w.wait = (w.wait === undefined ? Math.random() * 8 : w.wait) - dt;
+        const ahead = state.posZ - m.position.z;
+        if (w.wait > 0 || ahead < 18 || ahead > 75 || Math.abs(m.position.z - RAIL.z) < 16) return false;
+        if (Math.random() > 0.35) { w.wait = 10; return false; }
+        w.cross = { step: 1, pause: 0 };
+      }
+      const c = w.cross;
+      if (c.pause > 0) { c.pause -= dt; w.leftLeg.rotation.x = w.rightLeg.rotation.x = 0; return true; }
+      const goal = c.step === 1 ? 0 : -w.side * Math.abs(w.baseX);
+      const d = goal - m.position.x, move = 2.4 * dt;
+      m.rotation.set(0, Math.sign(d) * Math.PI / 2, 0);
+      m.position.y = Math.abs(m.position.x) < ROAD_WIDTH / 2 ? 0.05 : 0.32;
+      if (Math.abs(d) > move) {
+        m.position.x += Math.sign(d) * move;
+        const swing = Math.sin(t * 6 + w.phase) * 0.55;
+        w.leftLeg.rotation.x = w.rightArm.rotation.x = swing;
+        w.rightLeg.rotation.x = w.leftArm.rotation.x = -swing;
+      } else if (c.step === 1) { m.position.x = 0; c.step = 2; c.pause = 1.5; }
+      else { w.side = -w.side; w.baseX = goal; w.cross = null; w.wait = 20; m.rotation.set(0, w.walkDirZ < 0 ? Math.PI : 0, 0); }
+      return true;
+    }
+
     function createFootpathWalker(side, zPos, walkDirZ, index) {
-      const built = buildBangladeshiPersonMesh(index, false);
+      const built = buildWalker(index);
       const walker = built.person;
 
       const randomLateralOffset = 1.5 + ((index * 0.63) % 3.0);
@@ -2989,7 +3096,7 @@ wristWatch.position.set(-0.02, -0.38, -0.47);
     }
 
     let walkerCounter = 0;
-    for (let z = 14; z > FINISH_Z + 45; z -= 34) {
+    for (let z = 14; z > FINISH_Z + 45; z -= 17) {
       const side = walkerCounter % 2 === 0 ? -1 : 1;
       const dirAhead = (walkerCounter % 3 === 0) ? -1 : 1;
       const zJitter = ((walkerCounter * 19) % 26) - 13;
@@ -4232,6 +4339,28 @@ const num = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), tran
       });
     }
 
+    let paintCount = 0;
+    function restyleVehicle(group, type) {
+      const paint = group.userData.paint;
+      if (!paint) return;
+      const n = paintCount++;
+      const col = [0x1d4ed8, 0xdc2626, 0xfacc15, 0x111318][n % 4]; // নীল, লাল, হলুদ, কালো
+      paint.forEach((m) => m.color.setHex(col));
+      const design = Math.floor(n / 4) % 3;
+      const trim = new THREE.MeshStandardMaterial({ color: col === 0xfacc15 ? 0x111318 : 0xf8fafc, roughness: 0.5 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.6 });
+      const add = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); group.add(o); };
+      if (type === 'honda') {
+        if (design === 1) { add(0.44, 0.34, 0.36, paint[0], 0, 1.08, 0.86); add(0.46, 0.04, 0.38, trim, 0, 1.27, 0.86); } // পেছনে বক্স
+        if (design === 2) { add(0.42, 0.34, 0.04, dark, 0, 1.35, -0.62); add(0.3, 0.06, 0.5, trim, 0, 0.98, 0.55); } // উইন্ডশিল্ড
+      } else {
+        const top = new THREE.Box3().setFromObject(group).max.y;
+        if (design === 0) add(0.9, 0.07, 0.5, trim, 0, top + 0.04, 0); // ছাদে সাইন
+        if (design === 1) { [-0.55, 0.55].forEach((x) => add(0.07, 0.12, 1.5, dark, x, top + 0.06, 0)); add(0.9, 0.3, 0.7, dark, 0, top + 0.27, 0.1); } // মালের ক্যারিয়ার
+        if (design === 2) { add(0.32, 0.04, 1.6, trim, 0, top + 0.02, 0); add(1.3, 0.09, 0.3, paint[0], 0, top + 0.1, 0.9); } // স্ট্রাইপ ও স্পয়লার
+      }
+    }
+
     function createTrafficVehicle(type, laneX, zPos, dirZ, isParked = false, customSpeed = null, colorVariant = null) {
       const group = new THREE.Group();
       let width = 1.4;
@@ -4258,6 +4387,7 @@ const num = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), tran
           roughness: 0.16,
           metalness: 0.65
         });
+        group.userData.paint = [primaryBodyMat, glossTankMat];
         const accentMat = new THREE.MeshStandardMaterial({
           color: isRedHonda ? 0xf8fafc : 0xeab308,
           roughness: 0.35,
@@ -4534,6 +4664,7 @@ const num = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), tran
         const pal = autoPalette[autoColor] || autoPalette.blue;
 
         const autoBodyMat = new THREE.MeshStandardMaterial({ color: pal.body, roughness: 0.28, metalness: 0.35 });
+        group.userData.paint = [autoBodyMat];
         const darkFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.4 });
         const seatMat = new THREE.MeshStandardMaterial({ color: pal.seat, roughness: 0.58 });
         const fringeMat = new THREE.MeshStandardMaterial({ color: pal.fringe, roughness: 0.55 });
@@ -4737,6 +4868,7 @@ const num = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), tran
           roughness: 0.2,
           metalness: isRedCar ? 0.38 : 0.15
         });
+        group.userData.paint = [carPaintMat];
         const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.55, metalness: 0.25 });
         const cabinGlassMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.14, metalness: 0.55, transparent: true, opacity: 0.72 });
         const alloyMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.25, metalness: 0.82 });
@@ -4906,7 +5038,7 @@ const num = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), tran
         length = 6.2;
       }
 
-      if (colorVariant !== 'police') mergeVehicle(group);
+      if (colorVariant !== 'police') { restyleVehicle(group, type); mergeVehicle(group); }
 
       group.position.set(laneX, 0, zPos);
       if (dirZ > 0) {
@@ -7137,20 +7269,22 @@ const num = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), tran
       clearAngryPursuers();
 
       const exactFleet = [];
-      for (let i = 0; i < 5; i++) exactFleet.push({ type: 'bus', color: null });
+      for (let i = 0; i < 8; i++) exactFleet.push({ type: 'bus', color: null });
 
       const carColors = ['red', 'white'];
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 36; i++) {
         exactFleet.push({ type: 'car', color: carColors[i % carColors.length] });
       }
 
       const hondaColors = ['red', 'black'];
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 34; i++) {
         exactFleet.push({ type: 'honda', color: hondaColors[i % hondaColors.length] });
       }
 
+      for (let i = 0; i < 16; i++) exactFleet.push({ type: 'truck', color: null });
+
       const autoColors = ['red', 'blue', 'green'];
-      for (let i = 0; i < 50; i++) {
+      for (let i = 0; i < 60; i++) {
         exactFleet.push({ type: 'auto', color: autoColors[i % autoColors.length] });
       }
 
@@ -8269,6 +8403,7 @@ const deepX = Math.abs(state.posX) > maxXAllowed - sideExt && Math.hypot(state.p
       const tSec = now * 0.001;
       footpathWalkers.forEach((w) => {
         if (state.running && !state.gameOver) {
+          if (walkerRoad(w, dt, tSec)) return;
           w.mesh.position.z += w.walkDirZ * w.speed * dt;
           if (w.mesh.position.z > 24) w.mesh.position.z = FINISH_Z + 55;
           if (w.mesh.position.z < FINISH_Z + 45) w.mesh.position.z = 24;
@@ -10125,6 +10260,19 @@ if (!HUD.exhausted && HUD.stamina <= 0) { HUD.exhausted = true; hudSetNews('ব�
             ];
             
           });
+          // খুঁটি থেকে চার্জ বৃত্তে ঝুলে পড়া এলোমেলো তার (ছবির মতো)
+          [-0.5, 0.05, 0.55].forEach((dz, wi) => {
+            const pts = [
+              new THREE.Vector3(px + toRoad * 0.3, 6.7 - wi * 0.15, g.position.z + dz * 0.2),
+              new THREE.Vector3(px + toRoad * 1.1, 4.4, g.position.z + dz * 0.8),
+              new THREE.Vector3(px + toRoad * 2.0, 2.0, g.position.z + dz * 1.4),
+              new THREE.Vector3(px + toRoad * 2.9, 0.45, g.position.z + dz * 2.0),
+              new THREE.Vector3(px + toRoad * (3.5 + wi * 0.35), 0.1, g.position.z + dz * 2.6),
+              new THREE.Vector3(px + toRoad * (4.2 + wi * 0.3), 0.07, g.position.z + dz * 1.6)
+            ];
+            const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 22, 0.022, 4, false), wireMat);
+            scene.add(tube);
+          });
           HUD.pads.push({ x: ring.position.x, z: g.position.z, bx: g.position.x + toRoad * 0.3, bz: g.position.z, fx: g.position.x + toRoad * 0.5, y: 1.8, mesh: ring });
         });
       }
@@ -10623,10 +10771,11 @@ boardPart.material = b ? new THREE.MeshStandardMaterial({ map: new THREE.CanvasT
     const x = side * (ROAD_WIDTH / 2 + 0.9);
     for (let i = 0; i <= n; i++) {
       const z = start - i * step;
+      if (Math.abs(z - RAIL.z) < 14) continue;
       const pole = new THREE.Mesh(poleGeo, poleMat); pole.position.set(x, 3.7, z);
       const arm = new THREE.Mesh(armGeo, poleMat); arm.position.set(x, 7.1, z);
       worldGroup.add(pole, arm);
-      if (i === n) continue;
+      if (i === n || (z - step - 14 < RAIL.z && z + 14 > RAIL.z)) continue;
       [-0.6, 0, 0.6].forEach((dx, k) => {
         const a = new THREE.Vector3(x + dx, 7.18, z), b = new THREE.Vector3(x + dx, 7.18, z - step);
         const mid = a.clone().lerp(b, 0.5); mid.y -= 0.7 + k * 0.15; // হালকা ঝোলা
