@@ -1406,6 +1406,7 @@ const MATI_Z = 60; // মাটিডালি চত্বরের মাঝ�
         }
       }
 
+      weatherWall(c);
       const tex = new THREE.CanvasTexture(c);
       tex.anisotropy = 4;
       tex.wrapS = THREE.RepeatWrapping;
@@ -1450,6 +1451,7 @@ const MATI_Z = 60; // মাটিডালি চত্বরের মাঝ�
         }
       }
 
+      weatherWall(c);
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
@@ -1596,11 +1598,11 @@ const MATI_Z = 60; // মাটিডালি চত্বরের মাঝ�
     );
     scene.add(skyDome);
 
-    const hemiLight = new THREE.HemisphereLight(0xdff2ff, 0x51402e, 1.22);
+    const hemiLight = new THREE.HemisphereLight(0xcfe6ff, 0x5a4632, 1.0);
     hemiLight.position.set(0, 60, 0);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff3df, 1.75);
+    const dirLight = new THREE.DirectionalLight(0xffe9c4, 2.25);
     dirLight.position.set(38, 72, 28);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(1024, 1024);
@@ -7817,10 +7819,10 @@ const num = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), tran
 
       hemiLight.color.setHex(phase.hemiSky);
       hemiLight.groundColor.setHex(phase.hemiGround);
-      hemiLight.intensity = phase.hemiInt;
+      hemiLight.intensity = phase.hemiInt * 0.82;
 
       dirLight.color.setHex(phase.sunCol);
-      dirLight.intensity = phase.sunInt;
+      dirLight.intensity = phase.sunInt * 1.28;
       renderer.toneMappingExposure = phase.exposure;
 
       rickshawHeadlight.intensity = phase.headlightInt;
@@ -8710,7 +8712,43 @@ const deepX = Math.abs(state.posX) > maxXAllowed - sideExt && Math.hypot(state.p
       perfTime = 0; perfFrames = 0;
     }
 
+    function weatherWall(c) {
+      const g = c.getContext('2d'), w = c.width, h = c.height;
+      let n = 4211;
+      const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
+      g.save();
+      for (let i = 0; i < w * h / 90; i++) {
+        g.fillStyle = rnd() < 0.6 ? 'rgba(40,30,20,0.09)' : 'rgba(255,255,255,0.07)';
+        g.fillRect(rnd() * w, rnd() * h, 2, 2);
+      }
+      for (let i = 0; i < 26; i++) {
+        const x = rnd() * w, y = rnd() * h * 0.6, len = h * (0.1 + rnd() * 0.3);
+        const gr = g.createLinearGradient(0, y, 0, y + len);
+        gr.addColorStop(0, 'rgba(45,35,25,0.2)'); gr.addColorStop(1, 'rgba(45,35,25,0)');
+        g.fillStyle = gr; g.fillRect(x, y, 2 + rnd() * 6, len);
+      }
+      g.restore();
+    }
+
+    function addContactShadows() {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+      const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+      const add = (o, w, d) => { const m = new THREE.Mesh(geo, mat); m.scale.set(w, 1, d); m.position.y = 0.03; o.add(m); };
+      footpathWalkers.forEach((p) => add(p.mesh, 0.9, 0.9));
+      trafficList.forEach((v) => add(v.mesh, 2.4, v.length + 0.8));
+    }
+
     function warmUp() {
+      addContactShadows();
+      scene.traverse((o) => {
+        [].concat(o.material || []).forEach((m) => {
+          if (m.map && m.map.image && m.map.image.width) { m.map.anisotropy = 8; m.map.needsUpdate = true; }
+        });
+      });
       renderer.compile(scene, camera);
       scene.traverse((o) => {
         [].concat(o.material || []).forEach((m) => { if (m.map && m.map.image) renderer.initTexture(m.map); });
@@ -9462,7 +9500,7 @@ const deepX = Math.abs(state.posX) > maxXAllowed - sideExt && Math.hypot(state.p
           });
         });
       });
-      renderer.domElement.style.filter = 'contrast(1.06) saturate(1.12)';
+      
     })();
 
     // ===== ফুটপাথ চওড়া: কার্বের পেছনের সব ভবন/দেয়াল/গাছ ২.৪ মিটার বাইরে সরানো =====
@@ -9795,7 +9833,7 @@ const deepX = Math.abs(state.posX) > maxXAllowed - sideExt && Math.hypot(state.p
 
     function weatherOnPhase(phase) {
       WEATHER.baseFog = phase.fogDensity;
-      WEATHER.baseSun = phase.sunInt;
+      WEATHER.baseSun = phase.sunInt * 1.28;
       WEATHER.baseExp = phase.exposure;
       const was = WEATHER.rain;
       WEATHER.rain = false; // বৃষ্টি বন্ধ
