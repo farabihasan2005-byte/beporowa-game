@@ -11483,14 +11483,27 @@ boardPart.material = b ? new THREE.MeshStandardMaterial({ map: new THREE.CanvasT
           return i.face >= limit ? 0 : Math.max(0, EDGE - 0.6 + (i.face - inner) / 7 * 0.6 - i.face);
         };
   const unitShift = new Map();
+  // বাউন্ডারি দেয়াল বা বিল্ডিংয়ের সামনের দেয়াল যে ইউনিটে আছে, সেই দেয়াল ঠিক ফুটপাতের শেষে বসবে
+  const wallFace = new Map();
+  items.forEach((i) => {
+    const u = i.o.userData.unit, b = i.box;
+    if (!u || b.min.y > 1 || b.max.y - b.min.y < 1.5 || b.max.z - b.min.z < 3.5) return;
+    wallFace.set(u, Math.min(wallFace.has(u) ? wallFace.get(u) : Infinity, i.face));
+  });
+  wallFace.forEach((face, u) => { if (face > EDGE - 6 && face < EDGE + 7) unitShift.set(u, EDGE - face); });
   items.forEach((i) => {
     const u = i.o.userData.unit;
-    if (!u) return;
+    if (!u || wallFace.has(u)) return;
     const need = i.face >= (i.box.min.y >= 2.2 ? EDGE - 2.2 : EDGE - 0.3) ? 0 : Math.max(0, EDGE - 0.6 + (i.face - inner) / 7 * 0.6 - i.face);
     unitShift.set(u, Math.max(unitShift.get(u) || 0, need));
   });
         items.forEach((i) => {
-          if (i.o.userData.unit) { i.o.position.x += i.side * unitShift.get(i.o.userData.unit); return; }
+          if (i.o.userData.unit) {
+            let d = unitShift.get(i.o.userData.unit) || 0;
+            // দেয়াল টেনে আনার সময় সামনের জিনিস যেন রাস্তায় নেমে না আসে
+            if (d < 0) d = Math.max(i.face + d, Math.min(i.face, inner + 3)) - i.face;
+            i.o.position.x += i.side * d; return;
+          }
           const home = bodies.find((b) => b.side === i.side && Math.abs(i.z - b.z) <= (b.box.max.z - b.box.min.z) / 2 + 0.4 &&
             i.face >= b.face - 2.2 && i.face <= b.face + (b.box.max.x - b.box.min.x) + 0.5);
           if (home) { i.o.position.x += i.side * shiftFor(home); return; }
@@ -11498,6 +11511,41 @@ boardPart.material = b ? new THREE.MeshStandardMaterial({ map: new THREE.CanvasT
     if (i.face >= limit) return;
     const target = EDGE - 0.6 + (i.face - inner) / 7 * 0.6; // আগে-পরের ক্রম ঠিক থাকে
     i.o.position.x += i.side * Math.max(0, target - i.face);
+  });
+})();
+// ===== শুধু আজিজুল হক কলেজের ফাঁকা জায়গায় বাউন্ডারি দেয়াল =====
+(function fillEmptyWithWalls() {
+  const inner = ROAD_WIDTH / 2, EDGE = inner + 7.0, STEP = 4;
+  worldGroup.updateMatrixWorld(true);
+  const used = { '-1': new Set(), '1': new Set() }, open = new Set();
+  const box = new THREE.Box3();
+  const mark = (set, a, b) => { for (let k = Math.floor(a / STEP); k <= Math.floor(b / STEP); k++) set.add(k); };
+  worldGroup.traverse((o) => {
+    if (o.userData.chowk) { box.setFromObject(o); if (!box.isEmpty()) mark(open, box.min.z - 6, box.max.z + 6); }
+    if (!o.isMesh) return;
+    box.setFromObject(o);
+    const dx = box.max.x - box.min.x, dz = box.max.z - box.min.z;
+    // পাশের রাস্তার মুখ খোলা থাকবে
+    if (box.max.y < 0.6 && dz > 3 && dz < 40 && dx > 8 && o.material && o.material.color && o.material.color.r < 0.3 &&
+        (Math.abs(box.min.x) > EDGE + 4 || Math.abs(box.max.x) > EDGE + 4)) mark(open, box.min.z, box.max.z);
+    if (!o.geometry.type.startsWith('Box') || box.min.y > 1 || box.max.y < 1.2 || dz < 1.5 || dx > 60) return;
+    [-1, 1].forEach((sd) => {
+      const near = sd > 0 ? box.min.x : -box.max.x, far = sd > 0 ? box.max.x : -box.min.x;
+      if (far > EDGE - 1 && near < EDGE + 2.5) mark(used[sd], box.min.z, box.max.z);
+    });
+  });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xe9b7a5, roughness: 0.9 });
+  const capMat = new THREE.MeshStandardMaterial({ color: 0x7b3fb0, roughness: 0.8 });
+  const add = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); worldGroup.add(m); };
+  [-1].forEach((sd) => { // কলেজ বাম পাশে, z -372 থেকে -488; মাঝে গেট খোলা
+    for (let k = Math.ceil(-488 / STEP); k < Math.floor(-372 / STEP); k++) {
+      const z = (k + 0.5) * STEP;
+      if (used[sd].has(k) || (z > -441 && z < -418)) continue;
+      const x = sd * (EDGE + 0.2);
+      add(0.3, 2.0, STEP, wallMat, x, 1.0, z);
+      add(0.42, 0.14, STEP, capMat, x, 2.07, z);
+      add(0.48, 2.3, 0.4, wallMat, x, 1.15, z - STEP / 2);
+    }
   });
 })();
 // ===== পেছনের সব খাম্বা আর পুরনো সব তার বাদ (শুধু ফুটপাতের সামনের সারি থাকবে) =====
