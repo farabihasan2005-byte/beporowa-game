@@ -8571,7 +8571,17 @@ const deepX = Math.abs(state.posX) > maxXAllowed - sideExt && Math.hypot(state.p
 
           const hitDirX = state.posX >= v.mesh.position.x ? 1 : -1;
 
-          if (v.type === 'bus' || v.type === 'truck') {
+          // কারে লাগলে কিছু ভাঙে না: দুটোই একটু সরে যায়
+            if (v.type === 'car') {
+              v.mesh.position.x -= hitDirX * 0.6;
+              state.posX += hitDirX * 0.7;
+              state.speed = -Math.sign(state.speed) * 2.5;
+              state.cameraShake = 0.2;
+              v.holdTimer = 0.8;
+              continue;
+            }
+
+            if (v.type === 'bus' || v.type === 'truck') {
             startCrash(v, hitDirX);
             break;
           }
@@ -9103,7 +9113,8 @@ const deepX = Math.abs(state.posX) > maxXAllowed - sideExt && Math.hypot(state.p
               // আগে অটো বাঁ পাশে চেপে সাইড দেয়, তারপর গাড়ি বের হয়
               o.yieldX = Math.sign(o.laneX) * Math.min(11.4, Math.abs(o.laneX) + 1.5);
               o.yieldTimer = 0.4;
-              if (Math.abs(o.mesh.position.x - o.laneX) > 1) {
+              v.passWait = (v.passWait || 0) + dt;
+              if (Math.abs(o.mesh.position.x - o.laneX) > 1 || v.passWait > 1.2) {
                 v.passX = v.passTo;
                 v.passSpeed = Math.max(v.speed, o.speed * 1.5, 6);
               }
@@ -9111,12 +9122,12 @@ const deepX = Math.abs(state.posX) > maxXAllowed - sideExt && Math.hypot(state.p
                 v.passing = v.passX = v.passSpeed = undefined;
               }
             } else if (!nearTurn) {
-              const slow = trafficList.find((o) => (o.type === 'auto' || o.type === 'cng') && !o.smashed && o.dirZ === v.dirZ &&
+              const slow = trafficList.find((o) => (o.type === 'auto' || o.type === 'cng' || o.type === 'bus' || o.type === 'truck' || (v.type === 'honda' && o.type === 'car')) && !o.smashed && o.dirZ === v.dirZ &&
                 Math.abs(o.mesh.position.x - v.mesh.position.x) < 1.35 && gapTo(o) > 0 && gapTo(o) < (v.length + o.length) * 0.5 + 8);
               if (slow) {
                 const sgn = Math.sign(v.laneX), tx = sgn * Math.max(MEDIAN_HALF_WIDTH + 1.3, Math.abs(v.laneX) - 1.1);
-                const free = !trafficList.some((o) => o !== v && o !== slow && !o.smashed && Math.abs(o.mesh.position.x - tx) < 1.6 && gapTo(o) > -8 && gapTo(o) < 18);
-                if (free && slow.laneX !== undefined && !slow.isParked) { v.passing = slow; v.passTo = tx; }
+                const free = !trafficList.some((o) => o !== v && o !== slow && !o.smashed && Math.abs(o.mesh.position.x - tx) < 1.6 && gapTo(o) > -6 && gapTo(o) < 12);
+                if (free && slow.laneX !== undefined && !slow.isParked) { v.passing = slow; v.passTo = tx; v.passWait = 0; }
               }
             }
           }
@@ -9127,8 +9138,8 @@ const deepX = Math.abs(state.posX) > maxXAllowed - sideExt && Math.hypot(state.p
         if (RAIL.closed) {
           if (!v.halfLen) v.halfLen = Math.max(v.length, new THREE.Box3().setFromObject(v.mesh).getSize(new THREE.Vector3()).z) / 2;
           const front = 6 + v.halfLen, was = (RAIL.z - oldZ) * v.dirZ;
-          // নাক গেট পার হলেও লাইনে না ওঠা পর্যন্ত আর এগোবে না; যে লাইনের উপরে আছে শুধু সে বের হয়ে যাবে
-          if (was >= v.halfLen + 2.5 && (RAIL.z - v.mesh.position.z) * v.dirZ < front + 1) v.mesh.position.z = RAIL.z - v.dirZ * Math.min(front + 1, was);
+          // যার নাক গেট পার হয়ে গেছে সে গেটের ওপাশে বসে না থেকে লাইন পার হয়ে চলে যাবে
+          if (was >= front && (RAIL.z - v.mesh.position.z) * v.dirZ < front + 1) v.mesh.position.z = RAIL.z - v.dirZ * Math.min(front + 1, was);
         }
           }
 
